@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          # Throwaway credential: the database lives only for the duration of this job.
+          POSTGRES_PASSWORD: postgres
+          # Byte-order collation, so sorting and case rules do not depend on the image locale.
+          POSTGRES_INITDB_ARGS: --locale-provider=libc --locale=C --encoding=UTF8
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --host localhost --username postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Check that PostgreSQL answers queries
+        env:
+          PGPASSWORD: postgres
+        run: >-
+          psql --host localhost --username postgres --set ON_ERROR_STOP=1
+          --command "select version(), datcollate from pg_database where datname = current_database()"
+      - run: npm run typecheck
+      - run: npm test
