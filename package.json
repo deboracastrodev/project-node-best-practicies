@@ -1,0 +1,22 @@
+{
+  "name": "project-node-best-practicies",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "fastify": "5.12.10"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
